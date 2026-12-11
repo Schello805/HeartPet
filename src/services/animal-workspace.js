@@ -1,4 +1,4 @@
-const dayjs = require("dayjs");
+const { getInstanceDateTime } = require("../instance-timezone");
 
 const MICROCHIP_REGISTRIES = new Set(["TASSO", "FINDEFIX", "TASSO und FINDEFIX", "Anderes Register", "Nicht registriert"]);
 
@@ -91,11 +91,12 @@ function createAnimalWorkspaceService({
   }
 
   function splitReminders(reminders) {
-    const now = dayjs();
+    const settings = getSettings();
+    const now = getInstanceDateTime(settings);
     return reminders.reduce((groups, reminder) => {
       const dueAt = String(reminder.due_at || "").replace(" ", "T");
       if (reminder.completed_at) groups.done.push(reminder);
-      else if (dueAt && dayjs(dueAt).isBefore(now)) groups.overdue.push(reminder);
+      else if (dueAt && getInstanceDateTime(settings, dueAt).isBefore(now)) groups.overdue.push(reminder);
       else groups.open.push(reminder);
       return groups;
     }, { overdue: [], open: [], done: [] });
@@ -148,7 +149,8 @@ function createAnimalWorkspaceService({
   }
 
   function buildNextTermLookup(animalIds) {
-    const now = dayjs();
+    const settings = getSettings();
+    const now = getInstanceDateTime(settings);
     const today = now.format("YYYY-MM-DD");
     const placeholders = animalIds.map(() => "?").join(", ");
     const eventsByAnimal = new Map(animalIds.map((id) => [Number(id), []]));
@@ -169,7 +171,7 @@ function createAnimalWorkspaceService({
     db.prepare(`SELECT animal_id, label, time_of_day FROM animal_feedings WHERE animal_id IN (${placeholders}) AND time_of_day IS NOT NULL AND time_of_day != ''`)
       .all(...animalIds)
       .forEach((item) => {
-        const candidate = dayjs(`${today}T${item.time_of_day}`);
+        const candidate = getInstanceDateTime(settings, `${today}T${item.time_of_day}`);
         const next = candidate.isAfter(now) ? candidate : candidate.add(1, "day");
         const at = next.format("YYYY-MM-DDTHH:mm");
         pushEvent(item.animal_id, { type: "Fütterung", label: item.label || "Fütterung", at, sortAt: at });
@@ -214,7 +216,7 @@ function createAnimalWorkspaceService({
         SUM(CASE WHEN completed_at IS NULL THEN 1 ELSE 0 END) AS open_count,
         SUM(CASE WHEN completed_at IS NULL AND REPLACE(due_at, ' ', 'T') < ? THEN 1 ELSE 0 END) AS overdue_count
       FROM reminders WHERE animal_id IN (${placeholders}) GROUP BY animal_id
-    `).all(dayjs().format("YYYY-MM-DDTHH:mm"), ...animalIds);
+    `).all(getInstanceDateTime(getSettings()).format("YYYY-MM-DDTHH:mm"), ...animalIds);
     const reminderMap = new Map(reminderRows.map((row) => [Number(row.animal_id), row]));
 
     return animals.map((animal) => {

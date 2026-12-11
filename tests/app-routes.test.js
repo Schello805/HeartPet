@@ -2687,6 +2687,16 @@ test("Dashboard enthält getrennte Bereiche für Tierbestand, Wetter und Stall",
   }
 });
 
+test("Dashboard-Messwerte werden als geschütztes HTML-Fragment separat geladen", async () => {
+  const anonymous = await request(app).get("/api/dashboard/live");
+  assert.equal(anonymous.status, 302);
+  const response = await agent.get("/api/dashboard/live");
+  assert.equal(response.status, 200);
+  assert.match(response.headers["cache-control"], /no-store/);
+  assert.match(response.text, /data-dashboard-live-part="weather"/);
+  assert.doesNotMatch(response.text, /<!DOCTYPE|<body/);
+});
+
 test("Dashboard bietet Impfungen direkt in der Schnellerfassung an", async () => {
   await ensureAdminAuthenticated();
   db.prepare("INSERT INTO animals (name, status) VALUES (?, ?)")

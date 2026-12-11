@@ -2,6 +2,14 @@
 
 Alle wesentlichen Änderungen an HeartPet werden hier absteigend dokumentiert.
 
+## 0.10.108 - 11.12.2026
+
+- Commit-Hook und GitHub Actions verwenden dieselbe vollständige Prüfrunde. Die Shell-Syntaxprüfung kontrolliert jetzt jedes Skript einzeln.
+- Rassenauswahl und medizinische Formulare sind in eigene Browsermodule ausgelagert. Drawer-Stile sind in einer gemeinsamen Komponentendatei zusammengeführt.
+- Das Dashboard zeigt Tierdaten sofort und lädt Wetter und CCU-Messwerte separat nach. Gleichzeitige Geräte teilen sich Abfragen; bei Ausfällen bleiben die letzten erfolgreichen Werte mit ihrem Abrufzeitpunkt sichtbar.
+- Tagesgrenzen, Faktenwechsel, Erinnerungsanzeigen, Impfdatums-Abfragen und Kalenderexporte verwenden die Instanz-Zeitzone, einschließlich Sommerzeitwechseln.
+- Sicherheitsupdates für Uploads, E-Mail-Versand und HTTP-Parser beheben die beim Produktions-Audit gemeldeten Schwachstellen.
+
 ## 0.10.107 - 23.10.2026
 
 - Die GitHub-Prüfung nutzt einen festen Ubuntu-Runner und lädt nur den Playwright-Browser. Das langsame erneute Installieren von Systemschriftarten entfällt, damit die App-Tests nicht am Job-Zeitlimit scheitern.

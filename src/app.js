@@ -10,18 +10,18 @@ const { createSessionMiddleware } = require("./http-session");
 const { createImportUploadMiddleware, createStoredUploadName, createUploadMiddleware } = require("./uploads");
 const {
   buildPermissions,
-  formatDate,
-  formatDateTime,
-  getAnimalAge,
+  formatDate: formatDateValue,
+  formatDateTime: formatDateTimeValue,
+  getAnimalAge: getAnimalAgeValue,
   getAnimalInitial,
   getAnimalSpeciesIcon,
   getAnimalLifecycle,
-  getReminderStatusMeta,
+  getReminderStatusMeta: getReminderStatusMetaValue,
   getRoleLabel,
   isVaccinationReminder,
   isActiveAnimalStatus,
   normalizeAnimalStatus,
-  summarizeReminderState,
+  summarizeReminderState: summarizeReminderStateValue,
 } = require("./view-helpers");
 const {
   processDueReminders,
@@ -95,6 +95,7 @@ const {
 } = require("./services/homematic-utils");
 const { createAnimalWorkspaceService } = require("./services/animal-workspace");
 const { createDashboardService } = require("./services/dashboard");
+const { createDashboardLiveService } = require("./services/dashboard-live");
 const { createSearchService } = require("./services/search");
 const { createAnimalsRouter } = require("./routes/animals");
 const { createAnimalRecordsRouter } = require("./routes/animal-records");
@@ -128,7 +129,7 @@ const { APP_ICON_SIZES, buildWebAppManifest, createAppIconPng } = require("./ser
 const { getDefaultAppBaseUrl, listLocalAccessUrls, resolveBindHost } = require("./runtime/network");
 const { normalizeAppBaseUrl, resolveAppBaseUrl: resolveConfiguredAppBaseUrl } = require("./app-url");
 const { FEDERAL_STATES, getDisposalGuidance, isValidFederalState } = require("./disposal-guidance");
-const { listTimeZones, resolveInstanceTimeZone } = require("./instance-timezone");
+const { getInstanceDateTime, listTimeZones, resolveInstanceTimeZone } = require("./instance-timezone");
 const { createUpdateChecker } = require("./services/update-check");
 const { createRuntimeMetrics } = require("./runtime/runtime-metrics");
 const { startServer } = require("./runtime/start-server");
@@ -136,10 +137,13 @@ const { startServer } = require("./runtime/start-server");
 const app = express();
 app.set("trust proxy", process.env.HEARTPET_TRUST_PROXY || "loopback");
 const db = initDatabase();
+const formatDate = (value) => formatDateValue(value, getSettingsObject(db));
+const formatDateTime = (value) => formatDateTimeValue(value, getSettingsObject(db));
+const summarizeReminderState = (value) => summarizeReminderStateValue(value, getSettingsObject(db));
 const animalRepository = createAnimalRepository(db);
 const systemlogRepository = createSystemlogRepository(db);
 const reminderRepository = createReminderRepository(db);
-const calendarExportService = createCalendarExportService(db);
+const calendarExportService = createCalendarExportService(db, () => getSettingsObject(db));
 const projectRoot = path.join(__dirname, "..");
 const revisionPath = path.join(projectRoot, "REVISION");
 const runtimeRevision = String(process.env.HEARTPET_RUNTIME_REVISION || "").trim() || readAppRevision();
@@ -215,13 +219,14 @@ const animalWorkspace = createAnimalWorkspaceService({
   getSettings: () => getSettingsObject(db),
 });
 const searchService = createSearchService({ db, formatDateTime });
+const dashboardLive = createDashboardLiveService({
+  getSettings: () => getSettingsObject(db), homematic, parseCameras: parseCoopCameras, readWeather: readOutdoorWeather,
+});
 const dashboardService = createDashboardService({
   db,
   animalWorkspace,
   getSettings: () => getSettingsObject(db),
-  homematic,
-  parseCameras: parseCoopCameras,
-  readWeather: readOutdoorWeather,
+  live: dashboardLive,
   search: searchService.search,
 });
 const notificationChannels = createNotificationChannels({
@@ -412,14 +417,15 @@ app.use((req, res, next) => {
   res.locals.fieldConstraints = htmlConstraints;
   res.locals.seoMeta = buildSeoMeta(req, res.locals.appSettings);
   res.locals.animalSpeciesMenu = animalWorkspace.listActiveSpecies();
-  res.locals.formatDate = formatDate;
-  res.locals.formatDateTime = formatDateTime;
-  res.locals.getAnimalAge = getAnimalAge;
+  res.locals.formatDate = (value) => formatDateValue(value, res.locals.appSettings);
+  res.locals.instanceTimezone = resolveInstanceTimeZone(res.locals.appSettings);
+  res.locals.formatDateTime = (value) => formatDateTimeValue(value, res.locals.appSettings);
+  res.locals.getAnimalAge = (value, referenceDate) => getAnimalAgeValue(value, referenceDate || getInstanceDateTime(res.locals.appSettings).format("YYYY-MM-DD"));
   res.locals.getAnimalInitial = getAnimalInitial;
   res.locals.getAnimalSpeciesIcon = getAnimalSpeciesIcon;
   res.locals.getRoleLabel = getRoleLabel;
   res.locals.getAnimalLifecycle = getAnimalLifecycle;
-  res.locals.getReminderStatusMeta = getReminderStatusMeta;
+  res.locals.getReminderStatusMeta = (value) => getReminderStatusMetaValue(value, res.locals.appSettings);
   res.locals.isVaccinationReminder = isVaccinationReminder;
   res.locals.permissions = buildPermissions(currentUserRecord || session.user);
   res.locals.editState = { type: "", id: null };
@@ -503,6 +509,7 @@ app.use(createCoopRouter({
   db, getSettingsObject, homematic, createAuditLog, setFlash, parseCoopCameras, streamRtspCamera, fetchCameraStream,
   redactSensitiveText, cameraFrameCache, readCameraFrameCache, captureCameraFrame, writeCameraFrameCache,
   describeFetchError, buildCameraPlaceholderSvg, checkRtspCamera, requireAdmin,
+  invalidateDashboardDoor: dashboardLive.invalidateDoor,
 }));
 
 app.use("/animals", createAnimalsRouter({
@@ -755,7 +762,7 @@ app.get("/hilfe", (req, res) => {
   res.render("pages/help", { pageTitle: "Hilfe" });
 });
 
-app.use(createReminderApiRouter({ repository: reminderRepository }));
+app.use(createReminderApiRouter({ repository: reminderRepository, getSettings: () => getSettingsObject(db) }));
 
 app.use((req, res) => {
   renderNotFound(req, res, "Seite nicht gefunden.");

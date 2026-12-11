@@ -1,17 +1,18 @@
 const dayjs = require("dayjs");
+const { getInstanceDateTime } = require("./instance-timezone");
 
-function formatDate(value) {
+function formatDate(value, settings = {}) {
   if (!value) {
     return "-";
   }
-  return dayjs(value).format("DD.MM.YYYY");
+  return getInstanceDateTime(settings, value).format("DD.MM.YYYY");
 }
 
-function formatDateTime(value) {
+function formatDateTime(value, settings = {}) {
   if (!value) {
     return "-";
   }
-  return dayjs(value).format("DD.MM.YYYY HH:mm");
+  return getInstanceDateTime(settings, value).format("DD.MM.YYYY HH:mm");
 }
 
 function getAnimalAge(dateString, referenceDate = dayjs()) {
@@ -98,7 +99,7 @@ function isActiveAnimalStatus(status) {
   return getAnimalLifecycle(status).isActive;
 }
 
-function getReminderStatusMeta(reminder) {
+function getReminderStatusMeta(reminder, settings = {}) {
   if (!reminder) {
     return { label: "Unbekannt", tone: "muted", detail: "" };
   }
@@ -111,8 +112,8 @@ function getReminderStatusMeta(reminder) {
     };
   }
 
-  const dueAt = dayjs(reminder.due_at);
-  if (dueAt.isValid() && dueAt.isBefore(dayjs())) {
+  const dueAt = getInstanceDateTime(settings, reminder.due_at);
+  if (dueAt.isValid() && dueAt.isBefore(getInstanceDateTime(settings))) {
     return {
       label: "Überfällig",
       tone: "warning",
@@ -144,13 +145,13 @@ function isVaccinationReminder(reminder) {
   return /^(?:n(?:ä|ae)chste\s+impfung|impftermin|impfung)(?:\b|\s*:)/.test(title);
 }
 
-function summarizeReminderState(reminders = []) {
+function summarizeReminderState(reminders = [], settings = {}) {
   const items = Array.isArray(reminders) ? reminders : [];
   return {
     total: items.length,
     open: items.filter((item) => !item.completed_at).length,
     done: items.filter((item) => item.completed_at).length,
-    overdue: items.filter((item) => !item.completed_at && dayjs(item.due_at).isBefore(dayjs())).length,
+    overdue: items.filter((item) => !item.completed_at && getInstanceDateTime(settings, item.due_at).isBefore(getInstanceDateTime(settings))).length,
   };
 }
 

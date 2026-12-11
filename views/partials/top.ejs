@@ -26,8 +26,9 @@
     <link rel="stylesheet" href="/static/css/theme-foundation.css?v=<%= assetVersion %>" />
     <link rel="stylesheet" href="/static/css/theme-layout.css?v=<%= assetVersion %>" />
     <link rel="stylesheet" href="/static/css/theme-components.css?v=<%= assetVersion %>" />
+    <link rel="stylesheet" href="/static/css/theme-drawer.css?v=<%= assetVersion %>" />
   </head>
-  <body class="bootstrap-app<%= typeof pageClass !== 'undefined' && pageClass ? ` ${pageClass}` : '' %>" data-bs-theme="light">
+  <body class="bootstrap-app<%= typeof pageClass !== 'undefined' && pageClass ? ` ${pageClass}` : '' %>" data-bs-theme="light" data-instance-timezone="<%= typeof instanceTimezone !== 'undefined' ? instanceTimezone : 'UTC' %>">
     <div class="app-shell">
       <aside class="app-sidebar d-none d-lg-flex flex-column bg-body border-end">
         <div class="app-sidebar-brand">

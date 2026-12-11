@@ -7,10 +7,16 @@ const root = path.resolve(__dirname, "..");
 const limits = new Map([
   ["src/app.js", 2050],
   ["src/reminders.js", 700],
-  ["public/js/app.js", 1100],
+  ["public/js/app.js", 850],
   ["public/js/device-features.js", 400],
   ["views/pages/animal-show.ejs", 180],
+  ["views/pages/dashboard/_environment.ejs", 250],
+  ["public/css/theme-drawer.css", 250],
 ]);
+
+for (const name of ["animal-catalog", "event-forms", "dashboard-customizer", "dashboard-live"]) {
+  limits.set(`public/js/${name}.js`, 400);
+}
 
 for (const directory of ["src/routes", "src/repositories", "src/services", "src/middleware", "src/runtime"]) {
   for (const name of fs.readdirSync(path.join(root, directory))) {

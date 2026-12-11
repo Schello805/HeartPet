@@ -1,9 +1,9 @@
-const dayjs = require("dayjs");
+const { getInstanceDateTime } = require("../instance-timezone");
 
 function createAnimalReminderService({ db, getSettingsObject, parsePositiveInteger }) {
   function parseReminderBaseDate(value, defaultTime = "09:00") {
     if (!value) return null;
-    return String(value).includes("T") ? dayjs(value) : dayjs(`${value}T${defaultTime}`);
+    return getInstanceDateTime(getSettingsObject(db), String(value).includes("T") ? value : `${value}T${defaultTime}`);
   }
 
   function getNotificationChannelDefaults() {
@@ -127,7 +127,7 @@ function createAnimalReminderService({ db, getSettingsObject, parsePositiveInteg
   }
 
   function createSupplementalEventReminders({ animalId, eventKind, title, notes, baseDate, channelMode, daysBefore, onEvent }) {
-    if (!baseDate || !baseDate.isValid() || String(channelMode || "none") === "none" || baseDate.isBefore(dayjs())) return;
+    if (!baseDate || !baseDate.isValid() || String(channelMode || "none") === "none" || baseDate.isBefore(getInstanceDateTime(getSettingsObject(db)))) return;
 
     const reminderType = {
       medication: "Medikament",
@@ -155,7 +155,7 @@ function createAnimalReminderService({ db, getSettingsObject, parsePositiveInteg
     });
   }
 
-  function applyCompletionSideEffects(reminder, completionDate = dayjs().format("YYYY-MM-DD")) {
+  function applyCompletionSideEffects(reminder, completionDate = getInstanceDateTime(getSettingsObject(db)).format("YYYY-MM-DD")) {
     if (!reminder || reminder.source_kind !== "vaccination" || !reminder.source_id) return;
     db.prepare(`
       UPDATE animal_vaccinations SET vaccination_date = ?

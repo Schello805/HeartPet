@@ -1,5 +1,5 @@
 const express = require("express");
-const dayjs = require("dayjs");
+const { getInstanceDateTime } = require("../instance-timezone");
 
 function createAnimalEntriesRouter({
   buildPermissions,
@@ -268,7 +268,7 @@ function createAnimalEntriesRouter({
         if (!eventDate) {
           throw new Error("Bitte gib ein Datum für die Impfung an.");
         }
-        const isFuture = dayjs(eventDate).isAfter(dayjs(), "day");
+        const isFuture = eventDate > getInstanceDateTime(res.locals.appSettings).format("YYYY-MM-DD");
 
         const insertVaccination = db.prepare(`
           INSERT INTO animal_vaccinations (

@@ -1,5 +1,6 @@
 const express = require("express");
 const dayjs = require("dayjs");
+const { getInstanceDateTime } = require("../instance-timezone");
 
 function createAnimalRemindersRouter({
   db, requireAnimalPermission, safeLocalReturnPath, parsePositiveInteger, setFlash,
@@ -9,12 +10,12 @@ function createAnimalRemindersRouter({
   const router = express.Router();
   const { applyCompletionSideEffects } = reminders;
 
-  function isValidCompletionDate(value) {
+  function isValidCompletionDate(value, settings) {
     const date = String(value || "").trim();
     return /^\d{4}-\d{2}-\d{2}$/.test(date)
       && dayjs(date).isValid()
       && dayjs(date).format("YYYY-MM-DD") === date
-      && !dayjs(date).isAfter(dayjs(), "day");
+      && date <= getInstanceDateTime(settings).format("YYYY-MM-DD");
   }
 
   router.post("/animals/:id/reminders", requireAnimalPermission("canManageReminders"), (req, res) => {
@@ -154,7 +155,7 @@ function createAnimalRemindersRouter({
 
     const requiresVaccinationDate = isVaccinationReminder(reminder);
     const vaccinationDate = String(req.body?.vaccination_date || "").trim();
-    if (requiresVaccinationDate && !isValidCompletionDate(vaccinationDate)) {
+    if (requiresVaccinationDate && !isValidCompletionDate(vaccinationDate, res.locals.appSettings)) {
       setFlash(req, "error", "Bitte wähle ein gültiges Impfdatum, das nicht in der Zukunft liegt.");
       return res.redirect(safeRefererPath(req, "/"));
     }

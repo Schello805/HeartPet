@@ -40,8 +40,25 @@ function resolveInstanceTimeZone(settings = {}) {
 }
 
 function getInstanceDateTime(settings = {}, value) {
-  const dateTime = value === undefined ? dayjs() : dayjs(value);
-  return dateTime.tz(resolveInstanceTimeZone(settings));
+  const zone = resolveInstanceTimeZone(settings);
+  if (value !== undefined && !dayjs(value).isValid()) return dayjs(value);
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?$/.test(value)) {
+    return dayjs.tz(value, zone);
+  }
+  return (value === undefined ? dayjs() : dayjs(value)).tz(zone);
+}
+
+function getInstanceDayBounds(settings = {}, value) {
+  const localNow = getInstanceDateTime(settings, value);
+  const date = localNow.format("YYYY-MM-DD");
+  // Calendar arithmetic uses UTC dates; each boundary is then resolved in the instance zone.
+  const nextDate = dayjs.utc(date).add(1, "day").format("YYYY-MM-DD");
+  const upcomingDate = dayjs.utc(date).add(7, "day").format("YYYY-MM-DD");
+  return {
+    endOfDay: `${date}T23:59`,
+    upcomingWindowEnd: `${upcomingDate}T23:59`,
+    nextDayAt: getInstanceDateTime(settings, `${nextDate}T00:00`).valueOf(),
+  };
 }
 
 function listTimeZones(supportedValuesOf = Intl.supportedValuesOf) {
@@ -63,6 +80,7 @@ function listTimeZones(supportedValuesOf = Intl.supportedValuesOf) {
 
 module.exports = {
   getInstanceDateTime,
+  getInstanceDayBounds,
   getSystemTimeZone,
   isValidTimeZone,
   listTimeZones,

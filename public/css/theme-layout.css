@@ -855,24 +855,6 @@ small {
     padding: 12px;
   }
 
-  .drawer-panel {
-    width: 100%;
-    height: min(92vh, 100%);
-    padding: 16px 14px 10px;
-    border-left: 0;
-    border-top: 1px solid rgba(39, 39, 42, 0.5);
-    border-radius: 26px 26px 0 0;
-    box-shadow: 0 -20px 48px rgba(5, 40, 26, 0.22);
-  }
-
-  .drawer-header {
-    padding-bottom: 12px;
-  }
-
-  .drawer-body {
-    padding-right: 0;
-  }
-
   .toast-viewport {
     top: 14px;
     right: 14px;
@@ -1826,19 +1808,6 @@ small {
 
 .bootstrap-app .compact-form-footer {
   margin-top: 0.12rem;
-}
-
-.bootstrap-app .drawer-body .form-label {
-  margin-bottom: 0.24rem;
-  font-size: 0.72rem;
-}
-
-.bootstrap-app .drawer-body textarea.form-control {
-  min-height: 92px;
-}
-
-.bootstrap-app .drawer-body .btn {
-  min-height: 2.25rem;
 }
 
 .bootstrap-app.admin-page .card-body.p-4,

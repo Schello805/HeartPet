@@ -1,5 +1,5 @@
 const express = require("express");
-const dayjs = require("dayjs");
+const { getInstanceDateTime } = require("../instance-timezone");
 
 function createReminderActionsRouter({
   db,
@@ -75,7 +75,7 @@ function createReminderActionsRouter({
     applyCompletionSideEffects(reminder);
     let message = "Die Erinnerung wurde als erledigt markiert.";
     if (Number(reminder.repeat_interval_days || 0) > 0) {
-      const nextDueAt = dayjs(reminder.due_at)
+      const nextDueAt = getInstanceDateTime(getSettings(), reminder.due_at)
         .add(Number(reminder.repeat_interval_days), "day")
         .format("YYYY-MM-DDTHH:mm");
       db.prepare(`
@@ -140,7 +140,7 @@ function createReminderActionsRouter({
     }
 
     const minutes = Number(value);
-    const nextDueAt = dayjs().add(minutes, "minute");
+    const nextDueAt = getInstanceDateTime(getSettings(), new Date(Date.now() + minutes * 60_000));
     db.prepare(`
       UPDATE reminders
       SET due_at = ?, completed_at = NULL, last_notified_at = NULL,

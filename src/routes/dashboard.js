@@ -9,6 +9,10 @@ function createDashboardRouter({ dashboard, search, db }) {
   };
 
   router.get("/", async (req, res) => res.render("pages/dashboard", await dashboard.buildView(req.query.q)));
+  router.get("/api/dashboard/live", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.render("pages/dashboard/_environment", await dashboard.refreshLive());
+  });
   router.get("/suche", (req, res) => {
     const q = String(req.query.q || "").trim();
     return res.redirect(q ? `/?q=${encodeURIComponent(q)}` : "/");

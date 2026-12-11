@@ -7,6 +7,7 @@ function createCoopRouter({
   fetchCameraStream, redactSensitiveText, cameraFrameCache, readCameraFrameCache,
   captureCameraFrame, writeCameraFrameCache, describeFetchError, buildCameraPlaceholderSvg,
   checkRtspCamera, requireAdmin,
+  invalidateDashboardDoor = () => {},
 }) {
   const router = express.Router();
 
@@ -37,6 +38,7 @@ function createCoopRouter({
       }, { entityType: "coop" });
       setFlash(req, "error", `Die Stalltür konnte nicht geöffnet werden: ${error.message}`);
     }
+    invalidateDashboardDoor();
     return res.redirect("/#coop-control");
   });
   
@@ -67,6 +69,7 @@ function createCoopRouter({
       }, { entityType: "coop" });
       setFlash(req, "error", `Die Stalltür konnte nicht geschlossen werden: ${error.message}`);
     }
+    invalidateDashboardDoor();
     return res.redirect("/#coop-control");
   });
   

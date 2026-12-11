@@ -20,7 +20,8 @@ function dailyFact(speciesName, date = new Date(), customFacts = "") {
   const ownFacts = String(customFacts || "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   const facts = ownFacts.length ? ownFacts : BUILTIN_FACTS[String(speciesName || "").trim().toLocaleLowerCase("de-DE")];
   if (!facts?.length) return null;
-  const day = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+  const dateKey = typeof date === "string" ? date : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const day = Math.floor(Date.parse(`${dateKey}T00:00:00Z`) / 86400000);
   return facts[day % facts.length];
 }
 

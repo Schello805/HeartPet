@@ -8,8 +8,6 @@
 <% const hasPriorityContent = urgentList.length > 0 || upcomingReminders.length > 0 || attentionList.length > 0; %>
 <% const coopState = typeof coop !== 'undefined' ? coop : { cameras: [], temperature: null, humidity: null, climateError: '', temperatureConfigured: false, humidityConfigured: false, doorConfigured: false, doorCloseConfigured: false, doorSensorConfigured: false, doorIsOpen: null, doorLevelConfigured: false, doorOpenPercent: null }; %>
 <% const weatherState = typeof weather !== 'undefined' ? weather : { configured: false, location: '', error: '' }; %>
-<% const hasCoopClimate = coopState.temperatureConfigured || coopState.humidityConfigured; %>
-<% const hasDoorControl = coopState.doorConfigured || coopState.doorCloseConfigured; %>
 <% const cameraGroups = []; %>
 <% coopState.cameras.forEach((camera, cameraIndex) => { const groupName = camera.group || 'Kameras'; let group = cameraGroups.find((item) => item.name === groupName); if (!group) { group = { name: groupName, cameras: [] }; cameraGroups.push(group); } group.cameras.push({ camera, cameraIndex }); }); %>
 
@@ -256,73 +254,8 @@
 </div>
 <% } %>
 
-<section class="card border-0 dashboard-surface-card app-section-card dashboard-weather-card dashboard-weather-section mb-2" data-dashboard-section="weather" data-dashboard-title="Wetter">
-  <div class="card-body p-2">
-    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-      <div>
-        <h2 class="h5 mb-1">Wetter in <%= weatherState.location || 'deinem Ort' %></h2>
-        <p class="text-body-secondary small mb-0">Temperatur und Luftfeuchte am Standort.</p>
-      </div>
-      <span class="dashboard-visual-icon"><%- include('../partials/ui-icon', { name: 'sunrise' }) %></span>
-    </div>
-    <% if (weatherState.error) { %>
-      <div class="alert alert-warning py-2 mb-0 small"><%= weatherState.error %></div>
-    <% } else if (weatherState.configured) { %>
-      <div class="row g-2">
-        <div class="col-6 col-lg-3"><div class="card border h-100 app-metric-card"><div class="card-body p-2 text-center"><span class="dashboard-metric-icon"><%- include('../partials/ui-icon', { name: 'temperature' }) %></span><span class="small text-body-secondary d-block"><%= weatherState.label || 'Aktuell' %></span><strong class="dashboard-weather-value"><%= Number.isFinite(weatherState.temperature) ? `${weatherState.temperature.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C` : '–' %></strong></div></div></div>
-        <div class="col-6 col-lg-3"><div class="card border h-100 app-metric-card"><div class="card-body p-2 text-center"><span class="dashboard-metric-icon"><%- include('../partials/ui-icon', { name: 'humidity' }) %></span><span class="small text-body-secondary d-block">Luftfeuchte außen</span><strong class="dashboard-weather-value"><%= Number.isFinite(weatherState.humidity) ? `${weatherState.humidity.toLocaleString('de-DE', { maximumFractionDigits: 0 })} %` : '–' %></strong></div></div></div>
-      </div>
-      <% if (weatherState.retrievedAt) { %><p class="app-updated-at"><span class="ui-status ui-status--ok"><span class="ui-status__dot"></span>Aktuell</span> Aktualisiert <time datetime="<%= weatherState.retrievedAt %>"><%= formatDateTime(weatherState.retrievedAt) %></time></p><% } %>
-    <% } %>
-  </div>
-</section>
-
-<% if (hasCoopClimate) { %>
-<section class="card border-0 dashboard-surface-card app-section-card dashboard-climate-section mb-2" data-dashboard-section="climate" data-dashboard-title="Klima im Stall">
-  <div class="card-body p-2">
-    <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h5 mb-0">Klima im Stall</h2><span class="dashboard-visual-icon"><%- include('../partials/ui-icon', { name: 'temperature' }) %></span></div>
-    <div class="row g-2">
-      <% if (coopState.climateError) { %><div class="col-12"><div class="alert alert-warning py-2 mb-0 small"><%= coopState.climateError %></div></div><% } %>
-      <% if (coopState.temperatureConfigured) { %><div class="col-6 col-lg-3"><div class="card border h-100 app-metric-card"><div class="card-body p-2 text-center"><span class="dashboard-metric-icon"><%- include('../partials/ui-icon', { name: 'temperature' }) %></span><span class="small text-body-secondary d-block">Temperatur</span><strong class="fs-4"><%= coopState.temperature !== null ? `${coopState.temperature.toLocaleString('de-DE', { maximumFractionDigits: 1 })} °C` : 'Nicht verfügbar' %></strong></div></div></div><% } %>
-      <% if (coopState.humidityConfigured) { %><div class="col-6 col-lg-3"><div class="card border h-100 app-metric-card"><div class="card-body p-2 text-center"><span class="dashboard-metric-icon"><%- include('../partials/ui-icon', { name: 'humidity' }) %></span><span class="small text-body-secondary d-block">Luftfeuchte</span><strong class="fs-4"><%= coopState.humidity !== null ? `${coopState.humidity.toLocaleString('de-DE', { maximumFractionDigits: 1 })} %` : 'Nicht verfügbar' %></strong></div></div></div><% } %>
-    </div>
-    <p class="app-updated-at"><span class="ui-status <%= coopState.climateError ? 'ui-status--error' : 'ui-status--ok' %>"><span class="ui-status__dot"></span><%= coopState.climateError ? 'Fehler' : 'Verbunden' %></span><% if (coopState.retrievedAt) { %> Aktualisiert <time datetime="<%= coopState.retrievedAt %>"><%= formatDateTime(coopState.retrievedAt) %></time><% } %></p>
-  </div>
-</section>
-<% } %>
-
-<% if (hasDoorControl) { %>
-<% const visualDoorOpenPercent = coopState.doorIsOpen === true ? 100 : coopState.doorIsOpen === false ? 0 : coopState.doorOpenPercent; %>
-<section class="card border-0 dashboard-surface-card app-section-card dashboard-door-section mb-2" id="coop-control" data-dashboard-section="door" data-dashboard-title="Stalltür">
-  <div class="card-body p-2">
-    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
-      <div><h2 class="h5 mb-1">Stalltür</h2><p class="small text-body-secondary mb-0">Tageszeiten, Position und Steuerung.</p></div>
-      <span class="app-status-pill <%= coopState.doorSensorConfigured ? 'is-ok' : 'is-warning' %>"><%= coopState.doorSensorConfigured ? 'Sensor aktiv' : 'Ohne Endlagensensor' %></span>
-    </div>
-    <div class="dashboard-door-schedule dashboard-door-schedule--sunrise">
-      <span class="dashboard-door-sun"><%- include('../partials/ui-icon', { name: 'sunrise' }) %></span>
-      <span><span class="small text-body-secondary d-block">Sonnenaufgang</span><small class="text-success-emphasis">Stalltür öffnet</small></span>
-      <strong><%= weatherState.sunrise ? formatDateTime(weatherState.sunrise).slice(11) : '–' %></strong>
-    </div>
-    <div class="dashboard-door-hero">
-      <div class="dashboard-door-percentage"><%= coopState.doorIsOpen === true ? 'Vollständig geöffnet' : coopState.doorIsOpen === false ? 'Geschlossen' : coopState.doorOpenPercent !== null ? `${coopState.doorOpenPercent} % geöffnet` : coopState.doorLevelConfigured ? 'Öffnungsgrad nicht verfügbar' : 'Öffnungsgrad nicht eingerichtet' %></div>
-      <div class="dashboard-shutter-frame" style="--door-open: <%= visualDoorOpenPercent !== null ? visualDoorOpenPercent : 0 %>%" aria-hidden="true">
-        <div class="dashboard-shutter-panel"><div class="dashboard-shutter-handle"></div></div>
-      </div>
-      <strong class="dashboard-door-status"><%= coopState.doorIsOpen === true ? 'Offen' : coopState.doorIsOpen === false ? 'Geschlossen' : 'Status unbekannt' %></strong>
-    </div>
-    <div class="dashboard-door-schedule dashboard-door-schedule--sunset">
-      <span class="dashboard-door-sun"><%- include('../partials/ui-icon', { name: 'sunset' }) %></span>
-      <span><span class="small text-body-secondary d-block">Sonnenuntergang</span><small class="text-primary-emphasis">Stalltür schließt</small></span>
-      <strong><%= weatherState.sunset ? formatDateTime(weatherState.sunset).slice(11) : '–' %></strong>
-    </div>
-    <div class="row g-2 mt-1">
-      <% if (coopState.doorConfigured) { %><div class="col-6 d-grid"><form method="post" action="/coop/door/open" class="d-grid" data-confirm="Die Stalltür jetzt öffnen?" data-confirm-modal data-confirm-title="Stalltür öffnen"><button type="submit" class="btn btn-primary dashboard-door-button"><%- include('../partials/ui-icon', { name: 'open' }) %> Öffnen</button></form></div><% } %>
-      <% if (coopState.doorCloseConfigured) { %><div class="col-6 d-grid"><form method="post" action="/coop/door/close" class="d-grid" data-confirm="Die Stalltür jetzt schließen?" data-confirm-modal data-confirm-title="Stalltür schließen"><button type="submit" class="btn btn-outline-primary dashboard-door-button"><%- include('../partials/ui-icon', { name: 'close' }) %> Schließen</button></form></div><% } %>
-    </div>
-  </div>
-</section>
-<% } %>
+<p class="small text-body-secondary mb-2" data-dashboard-refresh-status hidden></p>
+<%- include('./dashboard/_environment', { coop: coopState, weather: weatherState }) %>
 
 <% if (coopState.cameras.length) { %>
 <section class="card border-0 dashboard-surface-card app-section-card dashboard-coop-section mb-2" data-dashboard-section="cameras" data-dashboard-title="Kameras">

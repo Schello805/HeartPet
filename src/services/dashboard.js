@@ -1,14 +1,14 @@
-const dayjs = require("dayjs");
 const { dailyFact } = require("./daily-species-facts");
+const { getInstanceDateTime, getInstanceDayBounds } = require("../instance-timezone");
 
-function createDashboardService({ db, animalWorkspace, getSettings, homematic, parseCameras, readWeather, search }) {
-  async function buildView(rawQuery) {
+function createDashboardService({ db, animalWorkspace, getSettings, live, search, now = Date.now }) {
+  function buildView(rawQuery) {
     const q = String(rawQuery || "").trim();
     const searchable = q.length >= 2;
-    const now = dayjs();
-    const endOfDay = now.endOf("day").format("YYYY-MM-DDTHH:mm");
-    const upcomingWindowEnd = now.add(7, "day").endOf("day").format("YYYY-MM-DDTHH:mm");
-    const nowValue = now.format("YYYY-MM-DDTHH:mm");
+    const settings = getSettings();
+    const localNow = getInstanceDateTime(settings, new Date(now()));
+    const { endOfDay, upcomingWindowEnd, nextDayAt } = getInstanceDayBounds(settings, localNow);
+    const nowValue = localNow.format("YYYY-MM-DDTHH:mm");
     const stats = {
       animalCount: db.prepare("SELECT COUNT(DISTINCT id) AS count FROM animals WHERE status = 'Aktiv'").get().count,
       documentCount: db.prepare("SELECT COUNT(*) AS count FROM documents").get().count,
@@ -22,9 +22,9 @@ function createDashboardService({ db, animalWorkspace, getSettings, homematic, p
       ORDER BY species.name COLLATE NOCASE ASC
     `).all();
     const catalogBreeds = db.prepare("SELECT species_id, name, origin, source FROM species_breeds ORDER BY name COLLATE NOCASE").all();
-    const today = now.toDate();
-    const nextFactAt = now.add(1, "day").startOf("day").valueOf();
-    const dayNumber = Math.floor(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / 86400000);
+    const today = localNow.format("YYYY-MM-DD");
+    const nextFactAt = nextDayAt;
+    const dayNumber = Math.floor(Date.parse(`${today}T00:00:00Z`) / 86400000);
     speciesCounts.forEach((species) => {
       const custom = String(species.daily_facts || "").trim();
       const breeds = catalogBreeds.filter((breed) => breed.species_id === species.species_id);
@@ -78,19 +78,6 @@ function createDashboardService({ db, animalWorkspace, getSettings, homematic, p
       .filter((animal) => animal.dashboardAttentionReasons.length > 0)
       .slice(0, 6);
 
-    const settings = getSettings();
-    const doorSensorId = String(settings.homematic_door_sensor_datapoint_id || "").trim();
-    const doorLevelId = String(settings.homematic_door_level_datapoint_id || "").trim();
-    const doorSensorConfigured = /^\d+$/.test(doorSensorId);
-    const doorLevelConfigured = /^\d+$/.test(doorLevelId);
-    const [weather, climate, doorSensorValue, doorLevelValue] = await Promise.all([
-      readWeather(settings),
-      homematic.readClimate(settings),
-      doorSensorConfigured ? homematic.readDatapoint(settings, doorSensorId) : null,
-      doorLevelConfigured ? homematic.readDatapoint(settings, doorLevelId) : null,
-    ]);
-    const sensorTrueMeansOpen = settings.homematic_door_sensor_true_state !== "closed";
-    const rawDoorLevel = Number(doorLevelValue);
     return {
       pageTitle: "Dashboard",
       search: { q, searchable },
@@ -101,26 +88,11 @@ function createDashboardService({ db, animalWorkspace, getSettings, homematic, p
       upcomingReminders,
       urgentReminders,
       attentionAnimals,
-      weather,
-      coop: {
-        cameras: parseCameras(settings.coop_camera_streams),
-        temperature: climate.temperature,
-        humidity: climate.humidity,
-        climateError: climate.error || "",
-        retrievedAt: new Date().toISOString(),
-        temperatureConfigured: Boolean(homematic.getClimateDatapointIds(settings)),
-        humidityConfigured: Boolean(homematic.getClimateDatapointIds(settings)),
-        doorConfigured: Boolean(homematic.getDoorCommand(settings, true)),
-        doorCloseConfigured: Boolean(homematic.getDoorCommand(settings, false)),
-        doorSensorConfigured,
-        doorIsOpen: doorSensorValue === null ? null : Boolean(doorSensorValue) === sensorTrueMeansOpen,
-        doorLevelConfigured,
-        doorOpenPercent: doorLevelValue === null || !Number.isFinite(rawDoorLevel) ? null : Math.round(Math.max(0, Math.min(100, rawDoorLevel > 1 ? rawDoorLevel : rawDoorLevel * 100))),
-      },
+      ...live.snapshot(settings),
     };
   }
 
-  return { buildView };
+  return { buildView, refreshLive: live.refresh };
 }
 
 module.exports = { createDashboardService };

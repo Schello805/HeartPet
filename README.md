@@ -138,6 +138,8 @@ npm run verify
 npm start
 ```
 
+`npm run verify` ist die gemeinsame Prüfrunde für den Commit-Hook und GitHub Actions. Sie prüft Qualitätsgrenzen, Tests, Browserabläufe, Backup-Wiederherstellung und die Syntax aller Skripte. GitHub prüft zusätzlich die Produktionsabhängigkeiten mit `npm run audit:production`.
+
 Technisch verwendet HeartPet Node.js, Express, EJS und SQLite. Dokumente und Bilder bleiben im lokalen Dateisystem. Die App ist für eine einzelne selbst gehostete Instanz und nicht als Mehrmandanten-SaaS ausgelegt.
 
 ## Rollen

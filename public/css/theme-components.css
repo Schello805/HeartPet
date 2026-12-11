@@ -454,8 +454,7 @@ body.bootstrap-app {
 }
 
 .bootstrap-app .app-sidebar,
-.bootstrap-app .app-mobile-offcanvas,
-.bootstrap-app .drawer-panel {
+.bootstrap-app .app-mobile-offcanvas {
   background: rgba(244, 251, 252, 0.9);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
@@ -748,12 +747,6 @@ body.bootstrap-app {
 
 .bootstrap-app > main.min-vh-100 .gap-4 {
   gap: 0.8rem !important;
-}
-
-.bootstrap-app .drawer-body > .h4,
-.bootstrap-app .drawer-body > h2 {
-  margin-bottom: 0.75rem !important;
-  font-size: 1.05rem;
 }
 
 @media (max-width: 575.98px) {
@@ -1075,31 +1068,6 @@ body.bootstrap-app {
     0 0 0 1px rgba(251, 191, 36, 0.12),
     0 0 34px rgba(245, 158, 11, 0.12),
     0 16px 36px rgba(65, 122, 138, 0.16);
-}
-
-.bootstrap-app .drawer-backdrop {
-  background: rgba(86, 135, 146, 0.22);
-  backdrop-filter: blur(10px);
-}
-
-.bootstrap-app .drawer-panel {
-  border-left: 1px solid var(--surface-border);
-  box-shadow: -24px 0 44px rgba(73, 121, 138, 0.18);
-}
-
-.bootstrap-app .drawer-header {
-  border-bottom-color: rgba(255, 255, 255, 0.07);
-}
-
-.bootstrap-app .drawer-close {
-  color: var(--text-strong);
-  border-color: var(--surface-border);
-  background: rgba(47, 111, 237, 0.06);
-}
-
-.bootstrap-app .drawer-close:hover {
-  background: rgba(47, 111, 237, 0.14);
-  color: var(--text-strong);
 }
 
 .bootstrap-app .banner-warning {
@@ -1432,7 +1400,6 @@ body.bootstrap-app {
 .bootstrap-app .service-status-chip,
 .bootstrap-app .setup-status-chip,
 .bootstrap-app .counter,
-.bootstrap-app .drawer-close,
 .bootstrap-app .app-mobile-offcanvas .offcanvas-body,
 .bootstrap-app .app-mobile-offcanvas .offcanvas-header {
   border-radius: var(--radius-ui);
@@ -1975,7 +1942,6 @@ body.bootstrap-app {
 [data-bs-theme="light"].bootstrap-app .app-sidebar,
 [data-bs-theme="light"].bootstrap-app .app-mobile-offcanvas,
 [data-bs-theme="light"].bootstrap-app .app-mobile-topbar,
-[data-bs-theme="light"].bootstrap-app .drawer-panel,
 [data-bs-theme="light"].bootstrap-app .page-header,
 [data-bs-theme="light"].bootstrap-app .panel,
 [data-bs-theme="light"].bootstrap-app .animals-empty-detail,

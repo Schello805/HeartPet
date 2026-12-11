@@ -1,4 +1,4 @@
-const dayjs = require("dayjs");
+const { getInstanceDateTime, resolveInstanceTimeZone } = require("../instance-timezone");
 
 function escapeCalendarText(value) {
   return String(value || "")
@@ -8,9 +8,9 @@ function escapeCalendarText(value) {
     .replace(/;/g, "\\;");
 }
 
-function formatCalendarDateTime(value) {
-  const parsed = dayjs(value);
-  return parsed.isValid() ? parsed.format("YYYYMMDDTHHmmss") : "";
+function formatCalendarDateTime(value, settings = {}) {
+  const parsed = getInstanceDateTime(settings, value);
+  return parsed.isValid() ? parsed.utc().format("YYYYMMDDTHHmmss[Z]") : "";
 }
 
 function foldCalendarLine(line) {
@@ -26,7 +26,7 @@ function foldCalendarLine(line) {
   return chunks.join("\r\n");
 }
 
-function buildCalendar({ name, appointments = [], reminders = [] }) {
+function buildCalendar({ name, appointments = [], reminders = [], settings = {} }) {
   const generatedAt = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
   const lines = [
     "BEGIN:VCALENDAR",
@@ -35,10 +35,11 @@ function buildCalendar({ name, appointments = [], reminders = [] }) {
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${escapeCalendarText(name || "HeartPet")}`,
+    `X-WR-TIMEZONE:${resolveInstanceTimeZone(settings)}`,
   ];
 
   appointments.forEach((item) => {
-    const startsAt = formatCalendarDateTime(item.appointment_at);
+    const startsAt = formatCalendarDateTime(item.appointment_at, settings);
     if (!startsAt) return;
     lines.push(
       "BEGIN:VEVENT",
@@ -53,7 +54,7 @@ function buildCalendar({ name, appointments = [], reminders = [] }) {
   });
 
   reminders.forEach((item) => {
-    const startsAt = formatCalendarDateTime(item.due_at);
+    const startsAt = formatCalendarDateTime(item.due_at, settings);
     if (!startsAt) return;
     lines.push(
       "BEGIN:VEVENT",
@@ -70,7 +71,7 @@ function buildCalendar({ name, appointments = [], reminders = [] }) {
   return `${lines.map(foldCalendarLine).join("\r\n")}\r\n`;
 }
 
-function createCalendarExportService(db) {
+function createCalendarExportService(db, getSettings = () => ({})) {
   function getEntries(animalId = null) {
     const animalFilter = animalId ? " AND animals.id = ?" : "";
     const params = animalId ? [animalId] : [];
@@ -79,10 +80,10 @@ function createCalendarExportService(db) {
       FROM animal_appointments
       INNER JOIN animals ON animals.id = animal_appointments.animal_id
       WHERE animals.status = 'Aktiv'
-        AND datetime(animal_appointments.appointment_at) >= datetime('now', 'localtime')
+        AND REPLACE(animal_appointments.appointment_at, ' ', 'T') >= ?
         ${animalFilter}
       ORDER BY REPLACE(animal_appointments.appointment_at, ' ', 'T') ASC
-    `).all(...params);
+    `).all(getInstanceDateTime(getSettings()).format("YYYY-MM-DDTHH:mm"), ...params);
     const reminders = db.prepare(`
       SELECT reminders.*, animals.name AS animal_name
       FROM reminders
@@ -96,7 +97,7 @@ function createCalendarExportService(db) {
   }
 
   function exportCalendar({ animalId = null, name = "HeartPet Kalender" } = {}) {
-    return buildCalendar({ name, ...getEntries(animalId) });
+    return buildCalendar({ name, ...getEntries(animalId), settings: getSettings() });
   }
 
   return { exportCalendar, getEntries };

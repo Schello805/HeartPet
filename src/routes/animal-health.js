@@ -1,5 +1,5 @@
 const express = require("express");
-const dayjs = require("dayjs");
+const { getInstanceDateTime } = require("../instance-timezone");
 
 function createAnimalHealthRouter({
   db, upload, requireAnimalPermission, getVaccinationSuggestionGroups, getAnimalReturnTo,
@@ -37,7 +37,7 @@ function createAnimalHealthRouter({
       animals,
       vaccinationSuggestionGroups: getVaccinationSuggestionGroups(animals.map((animal) => animal.species_name)),
       returnTo: getAnimalReturnTo(req, speciesId ? `/animals?species_id=${encodeURIComponent(speciesId)}` : "/animals"),
-      today: dayjs().format("YYYY-MM-DD"),
+      today: getInstanceDateTime(res.locals.appSettings).format("YYYY-MM-DD"),
     });
   });
   
